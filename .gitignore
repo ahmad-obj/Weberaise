@@ -7,3 +7,7 @@ prototype/screenshots/
 .diagnostics/
 
 /screenshots/
+
+dist/
+.astro/
+.env*

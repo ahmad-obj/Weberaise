@@ -1,0 +1,73 @@
+---
+import Page from "../../components/Page.astro";
+import Arrow from "../../components/Arrow.astro";
+import { projects, poster } from "../../data";
+export function getStaticPaths() {
+  return projects.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
+}
+const { project: p, next } = Astro.props;
+---
+
+<Page title={p.title + " — Weberaise"} description={p.intro}>
+  <article class="wrap case">
+    <a href={"/work/#" + p.slug} class="text-link back">
+      <Arrow /> All work
+    </a>
+    <h1>{p.title}</h1>
+    <div class="case-meta">
+      <span>{p.category}</span>
+      <a target="_blank" rel="noopener" href={p.url} class="text-link">
+        Visit site <Arrow />
+      </a>
+    </div>
+    <video
+      class="walk"
+      controls
+      playsinline
+      muted
+      preload="none"
+      poster={poster(p.slug)}
+      src={"/media/" + p.slug + "/showcase.mp4"}
+      aria-label={"Silent website walkthrough of " + p.title}
+      style={"view-transition-name:art-" + p.slug}
+    ></video>
+    <p role="status"></p>
+    <section class="notes">
+      <div>
+        <h2>{p.intro}</h2>
+        <p>{p.detail}</p>
+        <a href="/services/" class="text-link">
+          Web design & development <Arrow />
+        </a>
+      </div>
+      <img
+        loading="lazy"
+        src={"/media/" + p.slug + "/detail.webp"}
+        alt={"Second view of " + p.title + " from the walkthrough"}
+        width="1040"
+        height="510"
+      />
+    </section>
+    {next.slug !== p.slug && (
+      <a
+        class="next"
+        style={"--accent:" + next.tone}
+        href={"/work/" + next.slug + "/"}
+      >
+        <span>Next project</span>
+        <h2>
+          {next.title} <Arrow />
+        </h2>
+      </a>
+    )}
+  </article>
+</Page>
+<script>
+  const film = document.querySelector<HTMLVideoElement>(".walk")!;
+  film.onerror = () =>
+    (film.nextElementSibling!.textContent =
+      "Walkthrough unavailable. Use the Visit site link above to explore the project.");
+</script>

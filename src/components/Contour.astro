@@ -1,0 +1,158 @@
+---
+import { curve, strands } from "../contour";
+---
+<div class="contour" aria-hidden="true">
+  <svg viewBox="0 0 1000 320" preserveAspectRatio="none" fill="none">
+    {strands.map(line => <path d={curve(line)} vector-effect="non-scaling-stroke" />)}
+  </svg>
+  <div class="steer"><canvas></canvas></div>
+</div>
+<script>
+  import { paint, type Frame } from "../paint";
+  const hero = document.querySelector<HTMLElement>(".hero")!;
+  const art = hero.querySelector<HTMLElement>(".contour")!;
+  const steer = art.querySelector<HTMLElement>(".steer")!;
+  const canvas = art.querySelector("canvas")!;
+  const pause = hero.querySelector<HTMLButtonElement>(".motion-toggle")!;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const dialog = document.querySelector("dialog");
+  let paused = false,
+    visible = false,
+    busy = false,
+    ready = false;
+  let worker: Worker | undefined;
+  let ctx: CanvasRenderingContext2D | null = null;
+  let lastScroll = -1,
+    travel = 1;
+  let surface: Omit<Frame, "scroll">;
+
+  function enabled() {
+    return !reduced.matches && !paused;
+  }
+  function resting() {
+    return !visible || document.hidden || !!dialog?.open;
+  }
+  function finish() {
+    busy = false;
+    if (!ready) {
+      ready = true;
+      art.classList.toggle("painted", enabled());
+    }
+    // A fast fling may have advanced while the worker was drawing.
+    render();
+  }
+  function fallback() {
+    worker?.terminate();
+    worker = undefined;
+    busy = false;
+    ready = false;
+    art.classList.remove("painted");
+    pause.hidden = true;
+  }
+  function connect() {
+    if (typeof Worker !== "undefined" && "transferControlToOffscreen" in canvas) {
+      try {
+        worker = new Worker(new URL("../wave.worker.ts", import.meta.url), {
+          type: "module",
+        });
+        const backing = canvas.transferControlToOffscreen();
+        worker.postMessage(backing, [backing]);
+        worker.onmessage = finish;
+        worker.onerror = fallback;
+        return;
+      } catch {
+        worker?.terminate();
+        worker = undefined;
+      }
+    }
+    try {
+      ctx = canvas.getContext("2d");
+    } catch {
+      fallback();
+    }
+  }
+  function render() {
+    if (busy || !surface || !enabled() || resting()) return;
+    const scroll = Math.min(1, Math.max(0, scrollY / travel));
+    if (scroll === lastScroll) return;
+    lastScroll = scroll;
+    const frame = { ...surface, scroll };
+    if (worker) {
+      busy = true;
+      worker.postMessage(frame);
+    } else if (ctx) {
+      paint(ctx, frame);
+      finish();
+    }
+  }
+  function resize() {
+    const rect = art.getBoundingClientRect();
+    const style = getComputedStyle(art);
+    const controls = hero.querySelector(".actions")!.getBoundingClientRect();
+    surface = {
+      width: rect.width * 1.06,
+      height: rect.height,
+      ratio: devicePixelRatio,
+      color: style.stroke,
+      lineWidth: parseFloat(style.strokeWidth),
+      floor: Math.max(
+        54,
+        ((controls.bottom - rect.top + 36) * 320) / rect.height,
+      ),
+    };
+    travel = hero.offsetHeight * 0.72;
+    lastScroll = -1;
+    render();
+  }
+  let x = 0,
+    y = 0;
+  function reset() {
+    x = y = 0;
+    steer.style.transform = "";
+  }
+  function sync() {
+    if (enabled() && !worker && !ctx && !resting()) {
+      connect();
+      pause.hidden = !worker && !ctx;
+    }
+    art.classList.toggle("painted", ready && enabled());
+    art.classList.toggle("resting", resting());
+    if (!enabled() || resting()) reset();
+    render();
+  }
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.setAttribute(
+      "aria-label",
+      paused ? "Resume line animation" : "Pause line animation",
+    );
+    pause.dataset.paused = String(paused);
+    sync();
+  });
+  hero.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch" || !enabled() || resting()) return;
+    // Ignore tiny changes in the target. CSS eases between adjacent positions.
+    const nextX = (e.clientX / innerWidth - 0.5) * 2.8;
+    const nextY = (e.clientY / innerHeight - 0.5) * 4.5;
+    if (Math.abs(nextX - x) < 0.24 && Math.abs(nextY - y) < 0.4) return;
+    x = nextX;
+    y = nextY;
+    steer.style.transform = `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0)`;
+  });
+  hero.addEventListener("pointerleave", reset);
+  hero.addEventListener("pointercancel", reset);
+  addEventListener("scroll", render, { passive: true });
+  addEventListener("pageshow", resize);
+  new ResizeObserver(resize).observe(art);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(art);
+  reduced.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  if (dialog)
+    new MutationObserver(sync).observe(dialog, {
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+</script>

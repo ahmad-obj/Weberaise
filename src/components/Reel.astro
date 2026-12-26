@@ -1,0 +1,35 @@
+<dialog aria-label="Weberaise showreel">
+  <div class="reel-head">
+    <span>Weberaise showreel · 00:18</span>
+    <button aria-label="Close showreel">Close ×</button>
+  </div>
+  <video
+    muted
+    playsinline
+    controls
+    preload="none"
+    poster="/media/porsche-911-gt3-r/showcase-poster.webp"
+    src="/reel.mp4"
+    aria-label="Silent showreel featuring the 911 GT3 R, Sound Angels headphones and PlayStation disc collection"
+  ></video>
+  <div role="status"></div>
+</dialog>
+<script>
+  const dialog = document.querySelector("dialog")!;
+  const reel = dialog.querySelector("video")!;
+  document.querySelector("[data-reel]")!.addEventListener("click", (e) => {
+    if (!dialog.showModal) return;
+    e.preventDefault();
+    dialog.showModal();
+    reel.currentTime = 0;
+    reel.play().catch(() => {});
+  });
+  dialog.querySelector("button")!.onclick = () => dialog.close();
+  dialog.onclick = (e) => {
+    if (e.target === dialog) dialog.close();
+  };
+  dialog.onclose = () => reel.pause();
+  reel.onerror = () =>
+    (dialog.querySelector("[role=status]")!.textContent =
+      "The reel is unavailable. Close to explore the projects below.");
+</script>

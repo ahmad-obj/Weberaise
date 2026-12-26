@@ -1,0 +1,71 @@
+---
+import Arrow from "./Arrow.astro";
+import { services, whatsapp } from "../data";
+const { full = false } = Astro.props;
+---
+
+<section class:list={["services", "wrap", { full }]}>
+  <div class="intro">
+    {full ? (
+      <h1>
+        Services<span>.</span>
+      </h1>
+    ) : (
+      <h2>What we do</h2>
+    )}
+    <p>
+      From your first website to a complete rebuild, we bring design and
+      development together.
+    </p>
+    {!full && (
+      <a href="/services/" class="text-link">
+        All services <Arrow />
+      </a>
+    )}
+  </div>
+  <div class="offerings">
+    {services.map((s, i) => (
+      <details name={full ? undefined : "offers"} open={full || i === 0}>
+        <summary>
+          <svg
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d={s.path} />
+          </svg>
+          <h3>{s.name}</h3>
+          <i></i>
+        </summary>
+        <div class="explain">
+          <p>{s.description}</p>
+          {full && (
+            <>
+              <p>{s.scope}</p>
+              <a
+                class="text-link"
+                href={
+                  whatsapp +
+                  "?text=" +
+                  encodeURIComponent(
+                    "Hi Muhammad, I’d like to discuss " +
+                      s.name.toLowerCase() +
+                      ".",
+                  )
+                }
+                target="_blank"
+                rel="noopener"
+              >
+                Discuss on WhatsApp <Arrow />
+              </a>
+            </>
+          )}
+        </div>
+      </details>
+    ))}
+  </div>
+</section>

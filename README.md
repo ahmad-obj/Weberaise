@@ -1,52 +1,45 @@
-# WEBERAISE
+# Weberaise
 
-Integrated Next.js site for Weberaise.
+The site uses Astro and local media. It builds static pages and needs no API keys. Development and production previews were tested with Node 24.19.
 
-## Routes
+## Local setup
 
-- `/` — signature Homepage experience: truthful loader, masked Hero opening, interactive reveal, post-Explore ribbon narrative, purpose section, and closing Services handoff.
-- `/services` — Services opening/index, service detail transitions, Works bridge, Capabilities, and Contact ending.
-- `/work` — 42-slot Infinite Menu-style WebGL project sphere with project expansion/return and a no-WebGL fallback.
-- `/about` — studio introduction, two-founder portrait section, and How We Work.
+Run these commands from the project folder. The existing workspace already has dependencies installed.
 
-The current integration candidate lives on `integration/final-site`. `main` must not be promoted until the verification gate in `docs/FINAL_INTEGRATION_STATUS.md` is complete.
-
-## Stack
-
-- Next.js 16.3.0 / App Router
-- React 19.2.8
-- TypeScript 7.0.2
-- GSAP 3.15.0
-- Framer Motion 12.43.0
-- custom WebGL/WebGL2 systems for the Homepage reveal, Services/About Silk environment, and Work sphere
-
-## Local verification
-
-```bash
+```sh
 npm ci
-npm test
-npm run typecheck
-npm run build
 npm run dev
 ```
 
-Browser QA is required in addition to automated checks because the accepted experience depends on animation choreography, pointer/touch behavior, responsive geometry, WebGL ownership, and reduced-motion fallbacks.
+To check the site and serve the optimized output locally, run
 
-## Integration source of truth
+```sh
+npm run check
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4328 --ignore-lock
+```
 
-Read these before modifying integrated behavior:
+Use the address printed by Astro. Select a different port if another preview is running. The contents of `dist/` can be served from the root of a static host that supports directory indexes and `404.html`. Use a local server when previewing because assets have root-relative URLs.
 
-1. `docs/superpowers/specs/2026-08-16-final-site-integration-design.md`
-2. `docs/superpowers/plans/2026-08-16-final-site-integration.md`
-3. `docs/FINAL_INTEGRATION_STATUS.md`
-4. Homepage-specific architecture/status documents under `docs/`
-5. Services/About/Work feature specs retained under `docs/superpowers/`
-6. `THIRD_PARTY_NOTICES.md`
+## Adding work
 
-Feature ownership is deliberate: Homepage/shared experience code comes from the latest Signature branch; Services+About come from the final About branch; Work comes from the final Work branch. Do not wholesale-merge the historical donor branches into the integration branch.
+1. Add a new object to `projects` in `src/data.ts`. Use a unique lowercase slug with hyphens. The slug becomes the public project URL. Keep established slugs stable.
+2. Make a folder under `public/media/` with that slug. Add `showcase-poster.webp`, `browse.mp4`, `showcase.mp4` and `detail.webp`. Use the same wide aspect ratio as the existing 1280 × 628 captures. The first image should make sense without playback. Use a short silent H.264 preview, a full silent walkthrough and a second clear still. Provide meaningful alt text and explain the interaction in the description. The still field records the time of the chosen detail frame in seconds.
+3. The first three entries appear on the homepage. The first appears at full width. Supporting previews open farther into the viewport. The full list, individual pages and next project links follow the same order. The tone value colors the link to that project. Use a light color for contrast.
+4. Run the checks and build. Open the project from the work index, try the preview with both keyboard and touch, play the long film, check the live URL and navigate back. The homepage showreel is a separate editorial cut. If replacing it, update `public/reel.mp4` and its duration and description in `src/components/Reel.astro`.
 
-## Production data boundary
+## Content and contact
 
-The Work page now contains three projects supplied for the portfolio: Sound Angels, PlayStation CD Collection, and Porsche 911 GT3 R. Their short browse previews, stills, full walkthroughs, and display ratios are recorded in `src/content/workProjects.ts` and `public/work/README.md`.
+Change the phone, WhatsApp destination, profiles, projects or services in `src/data.ts`. The founder profile lives in `src/components/Founder.astro`. The homepage, service and footer links open WhatsApp for visitors to send their own messages. There is no lead database, tracker or email service.
 
-The previous fake contact email has been removed. Only verified contact channels currently present in the repository are rendered.
+The mark is from the Weberaise logo pack. The portrait and portfolio footage come from Weberaise's project materials. The current founder image uses a chest-up CSS crop of the supplied original. The showreel link thumbnail uses the Porsche detail frame in global.css. Geist is locally hosted with its license in `public/geist-license.txt`.
+
+## Navigation and motion
+
+The fixed header shows reading progress and a return arrow after scrolling. Let’s talk opens WhatsApp, LinkedIn and Instagram choices. Edit the destinations in `src/data.ts`. Shared interaction logic lives in `src/interactions.ts`. The opening drawing uses `src/contour.ts` and `src/components/Contour.astro`. The footer and Contact page use a static halftone of the Weberaise mark in `src/components/Signoff.astro`. Native scroll brings the opening lines together before the first project. Pointer movement reveals alternate ink on real text. Supporting project crops and the founder portrait start opening when their top edge reaches 66% of the viewport height. Reduced motion keeps the completed frames.
+
+## Playback
+
+The 8-second previews are silent 960 × 472 H.264 exports from the walkthroughs. Keep the original framing. The players use black behind contained media and hide the poster during play and manual pause. A failed preview can be retried from the same control. The explicit play controls also work with reduced motion.
+
+The animated contour uses a module worker and OffscreenCanvas where supported. The main-thread canvas renderer covers older browsers and the original SVG is available with scripts disabled, reduced motion or paused motion. Use the pause button between the scroll cue and local time. The hero renderer in `src/paint.ts` redraws on scroll and size changes. CSS moves the existing surface gently while idle and in response to a pointer.

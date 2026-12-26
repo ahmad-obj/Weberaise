@@ -1,0 +1,66 @@
+---
+import Contour from "./Contour.astro";
+import Arrow from "./Arrow.astro";
+---
+
+<section class="hero wrap">
+  <div class="hero-copy">
+    <h1>
+      <span>Websites that</span>
+      <span>raise the bar.</span>
+    </h1>
+    <p>
+      Weberaise is an independent web design and development studio for growing
+      businesses.
+    </p>
+    <div class="actions">
+      <a href="#work" class="button blue">
+        Explore work <Arrow />
+      </a>
+      <a class="watch" href="/reel.mp4" data-reel>
+        <i>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path fill="currentColor" d="M4 2 14 8 4 14Z" />
+          </svg>
+        </i>
+        Play showreel
+      </a>
+    </div>
+  </div>
+  <Contour />
+  <div class="hero-base">
+    <button class="motion-toggle" hidden aria-label="Pause line animation"></button>
+    <a href="#work" class="down">
+      <Arrow /> Scroll to explore
+    </a>
+    <span>
+      <svg
+        width="19"
+        height="19"
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.3"
+      >
+        <circle cx="10" cy="10" r="8.5" />
+        <ellipse cx="10" cy="10" rx="4" ry="8.5" />
+        <path d="M2 7h16M2 13h16" />
+      </svg>
+      
+      Pakistan <span class="time"></span>
+    </span>
+  </div>
+</section>
+<script>
+  const time = document.querySelector(".time")!;
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const tick = () => (time.textContent = clock.format(new Date()));
+  tick();
+  setInterval(tick, 15000);
+
+</script>

@@ -1,0 +1,136 @@
+---
+import { projects, poster } from "../data";
+import Arrow from "./Arrow.astro";
+const { all = false } = Astro.props;
+const list = all ? projects : projects.slice(0, 3);
+---
+
+<section class:list={["wrap projects", { archive: all }]} id="work">
+  <div class="line">
+    {all ? (
+      <h1>
+        Our work<span>.</span>
+      </h1>
+    ) : (
+      <h2>Selected work</h2>
+    )}
+    {!all && (
+      <a class="text-link" href="/work/">
+        All work <Arrow />
+      </a>
+    )}
+  </div>
+  <div class="gallery">
+    {list.map((project, i) => (
+      <article id={project.slug}>
+        <div class="visual" style={"view-transition-name:art-" + project.slug}>
+          <a
+            href={"/work/" + project.slug + "/"}
+            aria-label={"View " + project.title}
+          >
+            <img
+              loading={i ? "lazy" : "eager"}
+              alt={project.alt}
+              width="1280"
+              height="628"
+              src={poster(project.slug)}
+            />
+            <video
+              muted
+              playsinline
+              preload="none"
+              data-src={"/media/" + project.slug + "/browse.mp4"}
+              aria-hidden="true"
+            ></video>
+          </a>
+          <button
+            hidden
+            aria-label={project.title + " preview"}
+            aria-pressed="false"
+            class="preview"
+          >
+            <span>Preview</span>
+          </button>
+          <span role="status"></span>
+        </div>
+        <a class="caption" href={"/work/" + project.slug + "/"}>
+          <div>
+            <h3>{project.title}</h3>
+            <p>{project.category}</p>
+          </div>
+          <Arrow />
+        </a>
+      </article>
+    ))}
+  </div>
+</section>
+<script>
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const box of document.querySelectorAll<HTMLElement>(".visual")) {
+    const video = box.querySelector("video")!;
+    const button = box.querySelector("button")!;
+    button.hidden = false;
+    const label = button.querySelector("span")!;
+    const status = box.querySelector<HTMLElement>("[role=status]")!;
+    const link = box.querySelector("a")!;
+    let auto = false;
+    function stop(hold = false) {
+      button.classList.remove("loading");
+      video.pause();
+      auto = false;
+      box.classList.remove("playing");
+      box.classList.toggle("paused", hold);
+      button.setAttribute("aria-pressed", "false");
+      label.textContent = hold ? "Resume" : "Preview";
+    }
+    function play(automatic = false) {
+      status.textContent = "";
+      document
+        .querySelectorAll<HTMLVideoElement>(".visual video")
+        .forEach((v) => {
+          if (v !== video) v.pause();
+        });
+      auto = automatic;
+      if (!video.src || video.error) video.src = video.dataset.src!;
+      video.muted = true;
+      if (!automatic) label.textContent = "Loading";
+      button.classList.add("loading");
+      video.play().catch((err) => {
+        if (err.name !== "AbortError") {
+          stop();
+          if (!automatic) status.textContent = "Preview unavailable";
+        }
+      });
+    }
+    video.onplaying = () => {
+      if (video.paused) return;
+      box.classList.remove("paused");
+      box.classList.add("playing");
+      button.classList.remove("loading");
+      button.setAttribute("aria-pressed", "true");
+      label.textContent = "Pause";
+    };
+    video.onpause = () => {
+      if (video.paused && !box.classList.contains("paused")) stop();
+    };
+    video.onended = () => {
+      stop();
+      video.currentTime = 0;
+    };
+    button.onclick = () => (video.paused ? play() : stop(true));
+    link.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse" && !motion.matches && video.paused && !box.classList.contains("paused"))
+        play(true);
+    });
+    box.addEventListener("pointerleave", () => {
+      if (auto) stop();
+    });
+    new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) stop();
+    }).observe(box);
+    motion.addEventListener("change", () => stop());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+    });
+  }
+</script>

@@ -1,0 +1,52 @@
+---
+import Arrow from "./Arrow.astro";
+const { full = false } = Astro.props;
+---
+
+<section class:list={["founder", "wrap", { full }]}>
+  <figure>
+    <div class="portrait"><img
+      loading={full ? "eager" : "lazy"} fetchpriority={full ? "auto" : "low"}
+      src="/muhammad-ahmad.jpg"
+      alt="Muhammad Ahmad, Founder of Weberaise"
+      width="2773"
+      height="4160"
+    /></div>
+    <figcaption>
+      Muhammad Ahmad <span>Founder</span>
+    </figcaption>
+  </figure>
+  <div>
+    {full ? (
+      <h1>
+        About
+        <br /> Weberaise<span>.</span>
+      </h1>
+    ) : (
+      <h2>
+        Meet the
+        <br /> founder<span>.</span>
+      </h2>
+    )}
+    <p>
+      I’m Muhammad Ahmad, the founder of Weberaise. I work directly with growing
+      businesses to design and build their websites.
+    </p>
+    {full ? (
+      <>
+        <p>
+          I start with a question. What should a visitor be able to do more
+          easily? That answer shapes the structure, the words, and the
+          interactions we build into each page.
+        </p>
+        <a href="/work/" class="text-link">
+          See the work <Arrow />
+        </a>
+      </>
+    ) : (
+      <a href="/about/" class="text-link">
+        About Weberaise <Arrow />
+      </a>
+    )}
+  </div>
+</section>

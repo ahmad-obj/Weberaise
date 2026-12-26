@@ -1,0 +1,143 @@
+---
+import "../styles/global.css";
+import Signoff from "./Signoff.astro";
+import Arrow from "./Arrow.astro";
+import { whatsapp, phone, nav, socials } from "../data";
+const {
+  title,
+  description = "Independent web design and development for growing businesses. Explore Weberaise projects, meet Founder Muhammad Ahmad and start a conversation.",
+  contact = false,
+} = Astro.props;
+const End = contact ? "main" : "footer";
+const path = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f8fb" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <link
+      rel="preload"
+      href="/geist.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <title>{title}</title>
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="wrap">
+      <a class="brand" href="/" aria-label="Weberaise home">
+        <img src="/mark.svg" alt="" width="54" height="34" />
+        weberaise
+      </a>
+      <nav aria-label="Main">
+        {nav.map((n) => (
+          <a
+            href={"/" + n.toLowerCase() + "/"}
+            aria-current={
+              path.startsWith("/" + n.toLowerCase() + "/") ? "page" : undefined
+            }
+          >
+            {n}
+          </a>
+        ))}
+      </nav>
+      <div class="tools">
+        <a class="up" href="#top" aria-label="Scroll to top">
+          <Arrow />
+        </a>
+        <details class="contact-menu" name="header-panel">
+          <summary class="button talk">
+            Let’s talk <Arrow />
+          </summary>
+          <div class="channels">
+            <a
+              class="button blue"
+              href={whatsapp}
+              target="_blank"
+              rel="noopener"
+            >
+              Chat on WhatsApp <Arrow />
+            </a>
+            {socials.map(([name, url]) => (
+              <a href={url} target="_blank" rel="noopener">
+                {name} <Arrow />
+              </a>
+            ))}
+          </div>
+        </details>
+        <details class="menu" name="header-panel">
+          <summary aria-label="Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+          </summary>
+          <div>
+            {["Home", ...nav].map((n) => (
+              <a href={n === "Home" ? "/" : "/" + n.toLowerCase() + "/"}>
+                {n}
+                <Arrow />
+              </a>
+            ))}
+          </div>
+        </details>
+      </div>
+      <span class="read-progress" aria-hidden="true"></span>
+    </header>
+    {!contact && <main id="main" tabindex="-1"><slot /></main>}
+    <End class="wrap closing" id={contact ? "main" : undefined} tabindex={contact ? "-1" : undefined}>
+      <Signoff />
+      <div class="close-story">
+        <div>
+          {contact ? <h1>Let’s talk.</h1> : <h2>Let’s talk.</h2>}
+          <p>
+            Tell Muhammad what you’re building or share the site you’d like to
+            improve.
+          </p>
+          <a class="button" href={whatsapp} rel="noopener" target="_blank">
+            Start a WhatsApp chat <Arrow />
+          </a>
+          <a class="phone" href={"tel:" + phone.replaceAll(" ", "")}>
+            {phone}
+          </a>
+          <div class="socials">
+            {socials.map(([n, url]) => (
+              <a href={url} target="_blank" rel="noopener">
+                {n} <Arrow />
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div class="foot-links">
+        <a href="/">© Weberaise {new Date().getFullYear()}</a>
+        {!contact && (
+          <>
+            <div>
+              {nav.map((n) => (
+                <a href={"/" + n.toLowerCase() + "/"}>{n}</a>
+              ))}
+            </div>
+            <a class="return" href="#top">
+              Back to top <Arrow />
+            </a>
+          </>
+        )}
+      </div>
+    </End>
+    <script>
+      import "../interactions";
+    </script>
+  </body>
+</html>
