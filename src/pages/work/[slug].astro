@@ -23,17 +23,20 @@ const { project: p, next } = Astro.props;
         Visit site <Arrow />
       </a>
     </div>
-    <video
-      class="walk"
-      controls
-      playsinline
-      muted
-      preload="none"
-      poster={poster(p.slug)}
-      src={"/media/" + p.slug + "/showcase.mp4"}
-      aria-label={"Silent website walkthrough of " + p.title}
-      style={"view-transition-name:art-" + p.slug}
-    ></video>
+    <div class="film">
+      <video
+        class="walk"
+        controls
+        playsinline
+        muted
+        preload="metadata"
+        poster={poster(p.slug)}
+        src={"/media/" + p.slug + "/showcase.mp4"}
+        aria-label={"Silent website walkthrough of " + p.title}
+        style={"view-transition-name:art-" + p.slug}
+      ></video>
+      <button hidden class="start-film" aria-label={"Play " + p.title + " walkthrough"}></button>
+    </div>
     <p role="status"></p>
     <section class="notes">
       <div>
@@ -67,7 +70,53 @@ const { project: p, next } = Astro.props;
 </Page>
 <script>
   const film = document.querySelector<HTMLVideoElement>(".walk")!;
-  film.onerror = () =>
-    (film.nextElementSibling!.textContent =
-      "Walkthrough unavailable. Use the Visit site link above to explore the project.");
+  const start = document.querySelector<HTMLButtonElement>(".start-film")!;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const saveData = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection?.saveData;
+  let visible = false,
+    automatic = true;
+  function play() {
+    start.hidden = true;
+    film.play().catch(() => {
+      if (film.paused) start.hidden = false;
+    });
+  }
+  function update() {
+    if (!visible || document.hidden) {
+      film.pause();
+    } else if (automatic && !motion.matches && !saveData) {
+      automatic = false;
+      play();
+    }
+  }
+  start.hidden = false;
+  start.onclick = () => {
+    automatic = false;
+    play();
+  };
+  film.onplay = () => {
+    automatic = false;
+    start.hidden = true;
+  };
+  film.onpause = () => {
+    start.hidden = !film.paused;
+  };
+  film.onerror = () => {
+    start.hidden = true;
+    film.parentElement!.nextElementSibling!.textContent =
+      "Walkthrough unavailable. Use the Visit site link above to explore the project.";
+  };
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.intersectionRatio >= 0.25;
+      update();
+    },
+    { threshold: 0.25 },
+  ).observe(film);
+  document.addEventListener("visibilitychange", update);
+  motion.onchange = () => {
+    if (motion.matches) film.pause();
+  };
 </script>

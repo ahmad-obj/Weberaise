@@ -40,6 +40,6 @@ The fixed header shows reading progress and a return arrow after scrolling. Let�
 
 ## Playback
 
-The 8-second previews are silent 960 × 472 H.264 exports from the walkthroughs. Keep the original framing. The players use black behind contained media and hide the poster during play and manual pause. A failed preview can be retried from the same control. The explicit play controls also work with reduced motion.
+Gallery previews preload near the viewport and play one at a time. Project walkthroughs start muted in view. Click or tap the paused film to resume. Reduced motion and supported data-saving preferences disable automatic playback. The 8-second previews are silent 960 × 472 H.264 exports from the walkthroughs. Keep the original framing. The players use black behind contained media and hide the poster during play and manual pause. A failed preview can be retried from the same control. The explicit play controls also work with reduced motion.
 
 The animated contour uses a module worker and OffscreenCanvas where supported. The main-thread canvas renderer covers older browsers and the original SVG is available with scripts disabled, reduced motion or paused motion. Use the pause button between the scroll cue and local time. The hero renderer in `src/paint.ts` redraws on scroll and size changes. CSS moves the existing surface gently while idle and in response to a pointer.

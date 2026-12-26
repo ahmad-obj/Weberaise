@@ -1726,3 +1726,34 @@ main.closing .signoff {
 .services .intro :is(h1, h2) {
   width: fit-content;
 }
+
+.film {
+  position: relative;
+}
+.film .walk {
+  display: block;
+}
+.start-film:not([hidden]) {
+  position: absolute;
+  inset: 0 0 56px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.start-film::before {
+  content: "";
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 20px #0003;
+  transform: translateY(28px);
+}
+.start-film::after {
+  content: "";
+  position: absolute;
+  border: 9px solid transparent;
+  border-left: 14px solid var(--blue);
+  border-right: none;
+  transform: translate(2px,28px);
+}

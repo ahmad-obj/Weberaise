@@ -36,6 +36,7 @@ const list = all ? projects : projects.slice(0, 3);
               src={poster(project.slug)}
             />
             <video
+              loop
               muted
               playsinline
               preload="none"
@@ -66,71 +67,138 @@ const list = all ? projects : projects.slice(0, 3);
 </section>
 <script>
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  for (const box of document.querySelectorAll<HTMLElement>(".visual")) {
-    const video = box.querySelector("video")!;
-    const button = box.querySelector("button")!;
-    button.hidden = false;
-    const label = button.querySelector("span")!;
-    const status = box.querySelector<HTMLElement>("[role=status]")!;
-    const link = box.querySelector("a")!;
-    let auto = false;
-    function stop(hold = false) {
-      button.classList.remove("loading");
-      video.pause();
-      auto = false;
-      box.classList.remove("playing");
-      box.classList.toggle("paused", hold);
-      button.setAttribute("aria-pressed", "false");
-      label.textContent = hold ? "Resume" : "Preview";
+  const saveData = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection?.saveData;
+  const reel = document.querySelector("dialog");
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>(".visual"),
+    (box) => {
+      const button = box.querySelector("button")!;
+      button.hidden = false;
+      return {
+        box,
+        button,
+        video: box.querySelector("video")!,
+        status: box.querySelector<HTMLElement>("[role=status]")!,
+        ratio: 0,
+        held: false,
+        manual: false,
+        hovered: false,
+        attempt: 0,
+      };
+    },
+  );
+  type Card = (typeof cards)[number];
+  function load({ video }: Card) {
+    if (!video.src || video.error) {
+      video.preload = "auto";
+      video.src = video.dataset.src!;
     }
-    function play(automatic = false) {
-      status.textContent = "";
-      document
-        .querySelectorAll<HTMLVideoElement>(".visual video")
-        .forEach((v) => {
-          if (v !== video) v.pause();
-        });
-      auto = automatic;
-      if (!video.src || video.error) video.src = video.dataset.src!;
-      video.muted = true;
-      if (!automatic) label.textContent = "Loading";
-      button.classList.add("loading");
-      video.play().catch((err) => {
-        if (err.name !== "AbortError") {
-          stop();
-          if (!automatic) status.textContent = "Preview unavailable";
-        }
-      });
+  }
+  function stop(card: Card, hold = false) {
+    const { box, video, button } = card;
+    card.attempt++;
+    card.manual = false;
+    if (hold) card.held = true;
+    video.pause();
+    box.classList.remove("playing");
+    box.classList.toggle("paused", card.held && video.readyState >= 2);
+    button.classList.remove("loading");
+    button.setAttribute("aria-pressed", "false");
+  }
+  function play(card: Card, manual = false) {
+    const { box, video, button, status } = card;
+    for (const other of cards) {
+      if (other !== card && !other.video.paused) stop(other);
     }
+    if (!video.paused) return;
+    const attempt = ++card.attempt;
+    card.held = false;
+    card.manual = manual;
+    status.textContent = "";
+    load(card);
+    video.muted = true;
+    if (manual) button.classList.add("loading");
+    video.play().catch(() => {
+      if (attempt !== card.attempt) return;
+      card.held = true;
+      stop(card);
+      box.classList.remove("paused");
+      if (manual) status.textContent = "Preview unavailable";
+    });
+  }
+  function update() {
+    if (document.hidden || reel?.open) {
+      cards.forEach((card) => stop(card));
+      return;
+    }
+    for (const card of cards) {
+      if (card.ratio < 0.01 && !card.video.paused) stop(card);
+    }
+    if (motion.matches || saveData || cards.some((c) => c.manual)) return;
+    const active = cards
+      .filter((c) => c.ratio >= 0.35)
+      .sort(
+        (a, b) => Number(b.hovered) - Number(a.hovered) || b.ratio - a.ratio,
+      )[0];
+    if (active && !active.held) play(active);
+    else
+      for (const card of cards) {
+        if (!card.video.paused) stop(card);
+      }
+  }
+  const nearby = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || saveData || motion.matches) continue;
+        load(cards.find((c) => c.box === entry.target)!);
+        nearby.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "160px 0px" },
+  );
+  const viewport = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        cards.find((c) => c.box === entry.target)!.ratio =
+          entry.intersectionRatio;
+      }
+      update();
+    },
+    { threshold: [0, 0.01, 0.35, 0.55, 0.75, 0.95, 1] },
+  );
+  for (const card of cards) {
+    const { box, video, button } = card;
     video.onplaying = () => {
       if (video.paused) return;
       box.classList.remove("paused");
       box.classList.add("playing");
       button.classList.remove("loading");
       button.setAttribute("aria-pressed", "true");
-      label.textContent = "Pause";
     };
     video.onpause = () => {
-      if (video.paused && !box.classList.contains("paused")) stop();
+      if (video.paused && box.classList.contains("playing")) stop(card, true);
     };
-    video.onended = () => {
-      stop();
-      video.currentTime = 0;
+    button.onclick = () => (video.paused ? play(card, true) : stop(card, true));
+    box.onpointerenter = (e) => {
+      if (e.pointerType === "mouse") {
+        card.hovered = true;
+        update();
+      }
     };
-    button.onclick = () => (video.paused ? play() : stop(true));
-    link.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse" && !motion.matches && video.paused && !box.classList.contains("paused"))
-        play(true);
-    });
-    box.addEventListener("pointerleave", () => {
-      if (auto) stop();
-    });
-    new IntersectionObserver((entries) => {
-      if (!entries[0].isIntersecting) stop();
-    }).observe(box);
-    motion.addEventListener("change", () => stop());
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stop();
-    });
+    box.onpointerleave = () => {
+      card.hovered = false;
+      update();
+    };
+    nearby.observe(box);
+    viewport.observe(box);
   }
+  motion.onchange = () => {
+    if (motion.matches) cards.forEach((card) => stop(card));
+    else update();
+  };
+  document.addEventListener("visibilitychange", update);
+  if (reel)
+    new MutationObserver(update).observe(reel, { attributeFilter: ["open"] });
 </script>
